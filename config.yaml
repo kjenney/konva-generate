@@ -1,0 +1,140 @@
+# config.yaml
+title: "KonvaJS Modular Animation"
+loop_interval: 4000
+
+scenes:
+  - id: garden
+    name: "Scene 1: The Garden"
+    objects:
+      - name: sky
+        type: Rect
+        props:
+          x: 0
+          y: 0
+          width:
+            expr: "width"
+          height:
+            expr: "height * 0.5"
+          fill: "#87CEEB"
+      - name: ground
+        type: Rect
+        props:
+          x: 0
+          y:
+            expr: "height * 0.5"
+          width:
+            expr: "width"
+          height:
+            expr: "height * 0.5"
+          fill: "#90EE90"
+      - name: sun
+        type: Circle
+        props:
+          x:
+            expr: "width - 150"
+          y:
+            expr: "height * 0.17"
+          radius:
+            expr: "Math.min(width, height) * 0.08"
+          fill: "#FFD700"
+          stroke: "#FFA500"
+          strokeWidth: 3
+    # No custom JS animation; using sprite sheet below
+    sprites:
+      - name: bee
+        image: "bee-sprite.png"   # add this image file next to config or change path to your asset
+        x:
+          expr: "width * 0.15"
+        y:
+          expr: "height * 0.35"
+        frameRate: 12
+        defaultAnimation: "fly"
+        animations:
+          fly:
+            # frames: array of [x, y, width, height] for each frame within the sprite sheet
+            - [0, 0, 64, 64]
+            - [64, 0, 64, 64]
+            - [128, 0, 64, 64]
+            - [192, 0, 64, 64]
+
+  - id: ocean
+    name: "Scene 2: The Ocean"
+    objects:
+      - name: sky
+        type: Rect
+        props:
+          x: 0
+          y: 0
+          width:
+            expr: "width"
+          height:
+            expr: "height * 0.33"
+          fill: "#87CEFA"
+      - name: ocean
+        type: Rect
+        props:
+          x: 0
+          y:
+            expr: "height * 0.33"
+          width:
+            expr: "width"
+          height:
+            expr: "height * 0.67"
+          fill: "#4682B4"
+    # Replaced wave movement and fish with a sprite sheet
+    sprites:
+      - name: fish_swim
+        image: "fish-sprite.png"  # place file or update path
+        x:
+          expr: "width * 0.25"
+        y:
+          expr: "height * 0.58"
+        frameRate: 10
+        defaultAnimation: "swim"
+        animations:
+          swim:
+            - [0, 0, 96, 48]
+            - [96, 0, 96, 48]
+            - [192, 0, 96, 48]
+            - [288, 0, 96, 48]
+
+  - id: space
+    name: "Scene 3: Outer Space"
+    objects:
+      - name: space
+        type: Rect
+        props:
+          x: 0
+          y: 0
+          width:
+            expr: "width"
+          height:
+            expr: "height"
+          fill: "#000011"
+      - name: title
+        type: Text
+        props:
+          x:
+            expr: "width / 2 - 120"
+          y:
+            expr: "height * 0.08"
+          text: "Journey Through Space"
+          fontSize:
+            expr: "Math.min(width, height) * 0.04"
+          fontStyle: "bold"
+          fill: "#FFFFFF"
+    sprites:
+      - name: astronaut
+        image: "astronaut-sprite.png" # place file or update path
+        x:
+          expr: "width * 0.6"
+        y:
+          expr: "height * 0.5"
+        frameRate: 8
+        defaultAnimation: "float"
+        animations:
+          float:
+            - [0, 0, 80, 80]
+            - [80, 0, 80, 80]
+            - [160, 0, 80, 80]
+            - [240, 0, 80, 80]

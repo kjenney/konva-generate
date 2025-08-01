@@ -1,0 +1,124 @@
+{# animation_template.html.j2 #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>{{ title }}</title>
+  <script src="https://unpkg.com/konva@9/konva.min.js"></script>
+  <style>
+    body { margin:0; padding:0; overflow:hidden; background:#000; }
+    #container { width:100vw; height:100vh; }
+    .scene-info {
+      position:absolute;
+      top:20px; left:50%;
+      transform:translateX(-50%);
+      color:#fff;
+      font-size:24px;
+      font-weight:bold;
+      text-shadow:2px 2px 4px rgba(0,0,0,0.8);
+      pointer-events:none;
+      z-index:10;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene-info" id="sceneInfo">{{ scenes[0].name }}</div>
+  <div id="container"></div>
+  <script>
+    const stage = new Konva.Stage({
+      container: 'container',
+      width: window.innerWidth,
+      height: window.innerHeight
+    });
+
+    // Create a layer for each scene
+    {% for scene in scenes %}
+    const {{ scene.id }}Layer = new Konva.Layer();
+    stage.add({{ scene.id }}Layer);
+    {% endfor %}
+
+    const sceneNames = {{ scenes|map(attribute='name')|list|tojson }};
+    let currentScene = 0;
+
+    function switchScene(idx) {
+      // hide all
+      {% for s in scenes %}
+      {{ s.id }}Layer.hide();
+      {% endfor %}
+      // show the one at idx
+      {% for s in scenes %}
+      if (idx === {{ loop.index0 }}) {{ s.id }}Layer.show();
+      {% endfor %}
+      document.getElementById('sceneInfo').textContent = sceneNames[idx];
+      currentScene = idx;
+      stage.batchDraw();
+    }
+
+    setInterval(() => {
+      switchScene((currentScene + 1) % {{ scenes|length }});
+    }, {{ loop_interval }});
+
+    window.addEventListener('resize', () => {
+      stage.width(window.innerWidth);
+      stage.height(window.innerHeight);
+      stage.batchDraw();
+    });
+
+    // instantiate each scene’s static shapes and sprite sheets (no custom JS movement)
+    {% for scene in scenes %}
+    function create{{ scene.id|capitalize }}Scene() {
+      const width = stage.width(), height = stage.height();
+
+      // Static Konva shapes
+      {% for obj in scene.objects or [] %}
+      const {{ obj.name }} = new Konva.{{ obj.type }}({
+        {%- for k, v in obj.props.items() %}
+          {%- if v is mapping and 'expr' in v -%}
+        {{ k }}: {{ v.expr }},
+          {%- else -%}
+        {{ k }}: {{ v|tojson }},
+          {%- endif -%}
+        {%- endfor %}
+      });
+      {{ scene.id }}Layer.add({{ obj.name }});
+      {% endfor %}
+
+      // Sprite sheets
+      {% for sp in scene.sprites or [] %}
+      const imageObj_{{ sp.name }} = new Image();
+      imageObj_{{ sp.name }}.src = {{ sp.image|tojson }};
+      const sprite_{{ sp.name }} = new Konva.Sprite({
+        x: {% if sp.x is mapping and 'expr' in sp.x %}{{ sp.x.expr }}{% else %}{{ (sp.x if sp.x is defined else 0)|tojson }}{% endif %},
+        y: {% if sp.y is mapping and 'expr' in sp.y %}{{ sp.y.expr }}{% else %}{{ (sp.y if sp.y is defined else 0)|tojson }}{% endif %},
+        image: imageObj_{{ sp.name }},
+        animations: {{ sp.animations|tojson }},
+        animation: {{ (sp.defaultAnimation if sp.defaultAnimation is defined else (sp.animations.keys()|list|first))|tojson }},
+        frameRate: {{ (sp.frameRate if sp.frameRate is defined else 10)|tojson }},
+        frameIndex: {{ (sp.frameIndex if sp.frameIndex is defined else 0)|tojson }},
+        {% if sp.offsetX is defined %}offsetX: {{ sp.offsetX|tojson }},{% endif %}
+        {% if sp.offsetY is defined %}offsetY: {{ sp.offsetY|tojson }},{% endif %}
+        {% if sp.scaleX is defined %}scaleX: {{ sp.scaleX|tojson }},{% endif %}
+        {% if sp.scaleY is defined %}scaleY: {{ sp.scaleY|tojson }},{% endif %}
+        {% if sp.width is defined %}width: {{ sp.width|tojson }},{% endif %}
+        {% if sp.height is defined %}height: {{ sp.height|tojson }},{% endif %}
+        {% if sp.opacity is defined %}opacity: {{ sp.opacity|tojson }},{% endif %}
+        listening: false
+      });
+      imageObj_{{ sp.name }}.addEventListener('load', () => {
+        sprite_{{ sp.name }}.start();
+      });
+      {{ scene.id }}Layer.add(sprite_{{ sp.name }});
+      {% endfor %}
+    }
+    create{{ scene.id|capitalize }}Scene();
+    {% endfor %}
+
+    // hide all but the first scene on load
+    {% for scene in scenes[1:] %}
+    {{ scene.id }}Layer.hide();
+    {% endfor %}
+    stage.batchDraw();
+  </script>
+</body>
+</html>
